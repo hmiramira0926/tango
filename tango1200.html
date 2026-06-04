@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="単語帳">
+<title>ターゲット1200 単語帳</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;background:#f5f5f0;color:#1a1a1a;min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+.header{background:#fff;border-bottom:1px solid #e8e8e4;padding:14px 16px 0;position:sticky;top:0;z-index:100}
+.header h1{font-size:17px;font-weight:600;text-align:center;padding-bottom:12px;color:#1a1a1a}
+.tab-bar{display:flex;gap:0}
+.tab-btn{flex:1;background:none;border:none;border-bottom:2px solid transparent;padding:10px 4px;font-size:13px;color:#888;cursor:pointer;font-family:inherit;transition:all 0.2s}
+.tab-btn.active{color:#1a1a1a;border-bottom-color:#1a1a1a;font-weight:600}
+.content{padding:16px;max-width:500px;margin:0 auto}
+.hidden{display:none!important}
+
+/* カード */
+.flashcard{width:100%;min-height:220px;background:#fff;border-radius:16px;border:1px solid #e8e8e4;padding:24px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;box-shadow:0 2px 8px rgba(0,0,0,0.06);margin-bottom:12px;transition:transform 0.1s}
+.flashcard:active{transform:scale(0.98)}
+.card-no{font-size:12px;color:#bbb;align-self:flex-start;margin-bottom:8px}
+.card-front{font-size:34px;font-weight:600;color:#1a1a1a;margin-bottom:4px}
+.card-back{font-size:20px;color:#555;margin-top:12px;display:none;text-align:center}
+.card-hint{font-size:12px;color:#ccc;margin-top:16px}
+.card-controls{display:flex;gap:8px;align-items:center;justify-content:space-between;width:100%}
+.progress{font-size:13px;color:#888;text-align:center;flex:1}
+.btn{background:#fff;border:1px solid #e0e0da;border-radius:12px;padding:10px 18px;font-size:14px;cursor:pointer;color:#1a1a1a;font-family:inherit;transition:all 0.15s;font-weight:500}
+.btn:active{background:#f0f0eb;transform:scale(0.97)}
+.btn-primary{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.btn-primary:active{background:#333}
+.btn-icon{padding:10px 14px}
+.btn-mark{font-size:18px;padding:8px 14px}
+.btn-mark.marked{background:#fff8e8;border-color:#f0c040;color:#b08020}
+
+/* 範囲選択 */
+.range-row{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.range-row label{font-size:14px;color:#666;min-width:44px}
+input[type=number]{width:72px;padding:8px 10px;border:1px solid #e0e0da;border-radius:10px;font-size:14px;background:#fff;color:#1a1a1a;font-family:inherit;text-align:center}
+input[type=text]{padding:10px 14px;border:1px solid #e0e0da;border-radius:12px;font-size:15px;background:#fff;color:#1a1a1a;font-family:inherit;outline:none;-webkit-appearance:none}
+input[type=text]:focus{border-color:#888}
+select{padding:8px 12px;border:1px solid #e0e0da;border-radius:10px;font-size:14px;background:#fff;color:#1a1a1a;font-family:inherit;-webkit-appearance:none;appearance:none;cursor:pointer}
+.checkbox-row{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.checkbox-row label{font-size:14px;color:#666;cursor:pointer}
+input[type=checkbox]{width:18px;height:18px;cursor:pointer;accent-color:#1a1a1a}
+
+/* テスト */
+.test-question{font-size:26px;font-weight:600;text-align:center;margin:20px 0;color:#1a1a1a;line-height:1.3}
+.choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.choice-btn{background:#fff;border:1px solid #e0e0da;border-radius:12px;padding:14px 10px;font-size:15px;cursor:pointer;color:#1a1a1a;text-align:center;font-family:inherit;transition:all 0.15s;line-height:1.3}
+.choice-btn:active{transform:scale(0.97)}
+.choice-btn.correct{background:#eaf6e8;border-color:#5db85d;color:#2d7a2d}
+.choice-btn.wrong{background:#fde8e8;border-color:#e05555;color:#a02020}
+.result-msg{text-align:center;font-size:14px;padding:10px 16px;border-radius:10px;margin-top:10px;font-weight:500}
+.result-ok{background:#eaf6e8;color:#2d7a2d}
+.result-ng{background:#fde8e8;color:#a02020}
+
+/* 一覧 */
+.search-box{width:100%;padding:10px 14px;border:1px solid #e0e0da;border-radius:12px;font-size:15px;background:#fff;color:#1a1a1a;font-family:inherit;margin-bottom:10px;outline:none;-webkit-appearance:none}
+.search-box:focus{border-color:#888}
+.word-list{background:#fff;border-radius:14px;border:1px solid #e8e8e4;overflow:hidden}
+.word-item{display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid #f0f0eb}
+.word-item:last-child{border-bottom:none}
+.word-no{font-size:12px;color:#ccc;min-width:28px}
+.word-en{font-size:15px;font-weight:500;color:#1a1a1a;flex:1}
+.word-ja{font-size:14px;color:#666;flex:1}
+.word-mark{background:none;border:none;font-size:18px;cursor:pointer;padding:4px;color:#ccc}
+.word-mark.marked{color:#f0c040}
+
+/* 読み込み */
+.upload-card{background:#fff;border-radius:16px;border:1.5px dashed #ccc;padding:32px 20px;text-align:center;cursor:pointer;transition:border-color 0.2s;margin-bottom:16px}
+.upload-card:active{border-color:#888}
+.upload-icon{font-size:40px;margin-bottom:8px}
+.upload-card p{color:#888;font-size:14px;margin-top:6px}
+.info-card{background:#fff;border-radius:14px;border:1px solid #e8e8e4;padding:16px;margin-bottom:12px}
+.info-card h3{font-size:14px;font-weight:600;margin-bottom:8px}
+.info-card p{font-size:13px;color:#666;line-height:1.6}
+code{font-size:12px;color:#555;background:#f5f5f0;padding:2px 6px;border-radius:6px;font-family:'Menlo','Monaco',monospace}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
+.stat-card{background:#fff;border-radius:12px;border:1px solid #e8e8e4;padding:12px;text-align:center}
+.stat-num{font-size:22px;font-weight:600;color:#1a1a1a}
+.stat-label{font-size:12px;color:#888;margin-top:2px}
+.settings-row{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.settings-row label{font-size:14px;color:#666;min-width:50px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📖 ターゲット1200</h1>
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="showTab('card')">カード</button>
+    <button class="tab-btn" onclick="showTab('test')">テスト</button>
+    <button class="tab-btn" onclick="showTab('list')">一覧</button>
+    <button class="tab-btn" onclick="showTab('import')">読み込み</button>
+  </div>
+</div>
+
+<!-- カードタブ -->
+<div class="content" id="tab-card">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center">
+    <div class="range-row" style="margin:0;flex:1">
+      <label>範囲</label>
+      <input type="number" id="range-from" value="1" min="1">
+      <span style="color:#888">〜</span>
+      <input type="number" id="range-to" value="100" min="1">
+    </div>
+  </div>
+  <div class="checkbox-row">
+    <input type="checkbox" id="marked-only">
+    <label for="marked-only">マークした単語だけ</label>
+  </div>
+  <button class="btn btn-primary" style="width:100%;margin-bottom:16px" onclick="startCards()">開始する</button>
+  <div id="card-area">
+    <div class="info-card">
+      <p style="text-align:center;color:#aaa;font-size:14px">「読み込み」タブからCSVを読み込んで、範囲を選んで「開始する」を押してね！</p>
+    </div>
+  </div>
+</div>
+
+<!-- テストタブ -->
+<div class="content hidden" id="tab-test">
+  <div class="settings-row">
+    <label>方向</label>
+    <select id="test-dir">
+      <option value="en-ja">英語 → 日本語</option>
+      <option value="ja-en">日本語 → 英語</option>
+    </select>
+  </div>
+  <div class="settings-row">
+    <label>形式</label>
+    <select id="test-type">
+      <option value="choice">4択</option>
+      <option value="input">入力</option>
+    </select>
+  </div>
+  <div class="range-row">
+    <label>範囲</label>
+    <input type="number" id="test-from" value="1" min="1">
+    <span style="color:#888">〜</span>
+    <input type="number" id="test-to" value="100" min="1">
+  </div>
+  <button class="btn btn-primary" style="width:100%;margin-bottom:16px" onclick="startTest()">スタート！</button>
+  <div id="test-area" style="display:flex;flex-direction:column;align-items:center;gap:10px">
+    <p style="color:#aaa;font-size:14px;text-align:center">設定を選んでスタートを押してね！</p>
+  </div>
+</div>
+
+<!-- 一覧タブ -->
+<div class="content hidden" id="tab-list">
+  <input type="text" class="search-box" id="search-input" placeholder="🔍 単語を検索..." oninput="renderList()">
+  <div class="checkbox-row">
+    <input type="checkbox" id="list-marked-only" onchange="renderList()">
+    <label for="list-marked-only">マークのみ表示</label>
+  </div>
+  <div id="list-area"><p style="color:#aaa;font-size:14px;text-align:center">まずCSVを読み込んでね！</p></div>
+</div>
+
+<!-- 読み込みタブ -->
+<div class="content hidden" id="tab-import">
+  <div class="upload-card" onclick="document.getElementById('csv-input').click()" ondragover="event.preventDefault()" ondrop="handleDrop(event)">
+    <div class="upload-icon">📂</div>
+    <p style="font-size:15px;font-weight:600;color:#555">CSVファイルを選択</p>
+    <p>タップしてファイルを選ぶ</p>
+    <input type="file" id="csv-input" accept=".csv" style="display:none" onchange="handleFile(event)">
+  </div>
+
+  <div id="import-stat" class="hidden">
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-num" id="stat-total">0</div><div class="stat-label">総単語数</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-marked">0</div><div class="stat-label">マーク済み</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-max">0</div><div class="stat-label">最大番号</div></div>
+    </div>
+    <button class="btn" style="width:100%;color:#e05555;border-color:#e0c0c0;margin-bottom:16px" onclick="clearData()">🗑 データをリセット</button>
+  </div>
+
+  <div class="info-card">
+    <h3>📋 CSVの作り方（Excel）</h3>
+    <p>1. Excelを開く<br>
+    2. A列：番号、B列：英語、C列：日本語 を入力<br>
+    3. 「名前を付けて保存」→ファイルの種類を <code>CSV（コンマ区切り）</code> で保存<br>
+    4. このアプリで読み込む</p>
+  </div>
+  <div class="info-card" style="margin-top:8px">
+    <h3>📝 CSVの形式</h3>
+    <p>1行目はヘッダー行が必要だよ：<br><br>
+    <code>番号,英語,日本語</code><br>
+    <code>1,ability,能力</code><br>
+    <code>2,abroad,外国に</code><br>
+    <code>3,accept,受け入れる</code></p>
+  </div>
+
+  <div class="info-card" style="margin-top:8px;background:#fffbf0;border-color:#f0e0a0">
+    <h3>📱 ホーム画面に追加する方法</h3>
+    <p>SafariでこのHTMLファイルを開いて…<br>
+    1. 下の <strong>共有ボタン</strong>（□↑）をタップ<br>
+    2. <strong>「ホーム画面に追加」</strong> を選ぶ<br>
+    3. 「追加」をタップ → 完成！</p>
+  </div>
+</div>
+
+<script>
+let words = [];
+let marked = new Set();
+let cardList = [], cardIdx = 0, cardFlipped = false;
+let testList = [], testIdx = 0, testAnswered = false;
+
+function showTab(t) {
+  ['card','test','list','import'].forEach(x => {
+    document.getElementById('tab-'+x).classList.toggle('hidden', x!==t);
+  });
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    b.classList.toggle('active', ['card','test','list','import'][i]===t);
+  });
+  if(t==='list') renderList();
+  if(t==='import') updateStat();
+}
+
+function handleDrop(e) { e.preventDefault(); const f=e.dataTransfer.files[0]; if(f) parseCSV(f); }
+function handleFile(e) { const f=e.target.files[0]; if(f) parseCSV(f); }
+
+function parseCSV(file) {
+  const r = new FileReader();
+  r.onload = ev => {
+    const lines = ev.target.result.split('\n').map(l=>l.trim()).filter(l=>l);
+    words = [];
+    for(let i=1;i<lines.length;i++) {
+      const cols = lines[i].split(',').map(c=>c.trim().replace(/^"|"$/g,''));
+      if(cols.length>=3 && cols[1] && cols[2]) {
+        words.push({no:parseInt(cols[0])||i, en:cols[1], ja:cols[2]});
+      }
+    }
+    updateStat();
+    document.getElementById('import-stat').classList.remove('hidden');
+    alert('✅ '+words.length+'件の単語を読み込んだよ！\nカードタブで使えるよ！');
+  };
+  r.readAsText(file, 'UTF-8');
+}
+
+function updateStat() {
+  document.getElementById('stat-total').textContent = words.length;
+  document.getElementById('stat-marked').textContent = marked.size;
+  document.getElementById('stat-max').textContent = words.length ? Math.max(...words.map(w=>w.no)) : 0;
+}
+
+function getFiltered(from, to, markedOnly) {
+  return words.filter(w => w.no>=from && w.no<=to && (!markedOnly || marked.has(w.no)));
+}
+
+function startCards() {
+  const from = parseInt(document.getElementById('range-from').value)||1;
+  const to = parseInt(document.getElementById('range-to').value)||9999;
+  const mo = document.getElementById('marked-only').checked;
+  cardList = shuffle(getFiltered(from, to, mo));
+  cardIdx = 0;
+  if(!cardList.length) { alert('該当する単語がないよ！\nCSVを読み込んでね。'); return; }
+  renderCard();
+}
+
+function renderCard() {
+  cardFlipped = false;
+  const area = document.getElementById('card-area');
+  if(cardIdx>=cardList.length) {
+    area.innerHTML = `<div style="text-align:center;padding:2rem">
+      <div style="font-size:48px;margin-bottom:12px">🎉</div>
+      <p style="font-size:20px;font-weight:600">おつかれさま！</p>
+      <p style="color:#888;font-size:14px;margin-top:6px">${cardList.length}枚 全部チェックしたよ！</p>
+      <button class="btn btn-primary" style="margin-top:20px;width:100%" onclick="startCards()">もう一度やる</button>
+    </div>`;
+    return;
+  }
+  const w = cardList[cardIdx];
+  const isMk = marked.has(w.no);
+  area.innerHTML = `
+    <div class="flashcard" onclick="flipCard()" id="fc">
+      <div class="card-no">#${w.no}</div>
+      <div class="card-front" id="cf">${w.en}</div>
+      <div class="card-back" id="cb">${w.ja}</div>
+      <div class="card-hint" id="ch">タップで意味を見る</div>
+    </div>
+    <div class="card-controls">
+      <button class="btn btn-icon" onclick="prevCard()">←</button>
+      <span class="progress">${cardIdx+1} / ${cardList.length}</span>
+      <button class="btn btn-mark ${isMk?'marked':''}" id="mark-btn" onclick="toggleMark(${w.no})">${isMk?'★':'☆'}</button>
+      <button class="btn btn-icon" onclick="nextCard()">→</button>
+    </div>`;
+}
+
+function flipCard() {
+  cardFlipped = !cardFlipped;
+  const cb = document.getElementById('cb'), ch = document.getElementById('ch');
+  if(cb) cb.style.display = cardFlipped ? 'block' : 'none';
+  if(ch) ch.textContent = cardFlipped ? '' : 'タップで意味を見る';
+}
+
+function nextCard() { if(cardIdx<cardList.length){cardIdx++;renderCard();} }
+function prevCard() { if(cardIdx>0){cardIdx--;renderCard();} }
+
+function toggleMark(no) {
+  if(marked.has(no)) marked.delete(no); else marked.add(no);
+  const btn = document.getElementById('mark-btn');
+  if(btn) { btn.textContent = marked.has(no)?'★':'☆'; btn.classList.toggle('marked', marked.has(no)); }
+  updateStat();
+}
+
+function startTest() {
+  const from = parseInt(document.getElementById('test-from').value)||1;
+  const to = parseInt(document.getElementById('test-to').value)||9999;
+  testList = shuffle(getFiltered(from, to, false));
+  testIdx = 0;
+  if(!testList.length) { alert('該当する単語がないよ！'); return; }
+  renderTest();
+}
+
+function renderTest() {
+  testAnswered = false;
+  const area = document.getElementById('test-area');
+  area.style.alignItems = 'center';
+  if(testIdx>=testList.length) {
+    area.innerHTML = `<div style="text-align:center;padding:2rem">
+      <div style="font-size:48px;margin-bottom:12px">🏆</div>
+      <p style="font-size:20px;font-weight:600">テスト完了！</p>
+      <p style="color:#888;font-size:14px;margin-top:6px">${testList.length}問 全部やったよ！</p>
+      <button class="btn btn-primary" style="margin-top:20px;width:100%" onclick="startTest()">もう一度</button>
+    </div>`;
+    return;
+  }
+  const w = testList[testIdx];
+  const dir = document.getElementById('test-dir').value;
+  const type = document.getElementById('test-type').value;
+  const q = dir==='en-ja' ? w.en : w.ja;
+  const ans = dir==='en-ja' ? w.ja : w.en;
+
+  if(type==='choice') {
+    const wrongs = shuffle(words.filter(x=>x.no!==w.no)).slice(0,3).map(x=>dir==='en-ja'?x.ja:x.en);
+    const choices = shuffle([ans,...wrongs]);
+    area.innerHTML = `
+      <p style="font-size:13px;color:#aaa;align-self:flex-start">${testIdx+1} / ${testList.length}</p>
+      <p class="test-question">${q}</p>
+      <div class="choice-grid">
+        ${choices.map(c=>`<button class="choice-btn" onclick="answerChoice(this,${JSON.stringify(c)},${JSON.stringify(ans)})">${c}</button>`).join('')}
+      </div>`;
+  } else {
+    area.innerHTML = `
+      <p style="font-size:13px;color:#aaa;align-self:flex-start">${testIdx+1} / ${testList.length}</p>
+      <p class="test-question">${q}</p>
+      <input type="text" class="test-input" id="test-inp" style="width:100%" placeholder="答えを入力..." onkeydown="if(event.key==='Enter')checkInput(${JSON.stringify(ans)})">
+      <button class="btn btn-primary" style="width:100%" onclick="checkInput(${JSON.stringify(ans)})">答え合わせ</button>
+      <div id="test-result" style="width:100%"></div>`;
+    setTimeout(()=>{ const el=document.getElementById('test-inp'); if(el) el.focus(); },100);
+  }
+}
+
+function answerChoice(btn, chosen, ans) {
+  if(testAnswered) return;
+  testAnswered = true;
+  document.querySelectorAll('.choice-btn').forEach(b=>b.disabled=true);
+  if(chosen===ans) { btn.classList.add('correct'); setTimeout(()=>{testIdx++;renderTest();},700); }
+  else { btn.classList.add('wrong'); document.querySelectorAll('.choice-btn').forEach(b=>{if(b.textContent===ans)b.classList.add('correct');}); setTimeout(()=>{testIdx++;renderTest();},1300); }
+}
+
+function checkInput(ans) {
+  if(testAnswered) return;
+  const inp = document.getElementById('test-inp');
+  const res = document.getElementById('test-result');
+  if(!inp || !inp.value.trim()) return;
+  testAnswered = true;
+  inp.disabled = true;
+  const ok = inp.value.trim()===ans || ans.split('、').some(a=>inp.value.trim()===a.trim());
+  res.innerHTML = `<div class="result-msg ${ok?'result-ok':'result-ng'}">${ok?'⭕️ 正解！':'❌ 不正解… 正解は「'+ans+'」'}</div>`;
+  setTimeout(()=>{testIdx++;renderTest();},ok?700:1500);
+}
+
+function renderList() {
+  const q = (document.getElementById('search-input').value||'').toLowerCase();
+  const mo = document.getElementById('list-marked-only').checked;
+  const area = document.getElementById('list-area');
+  let filtered = words.filter(w=>(!mo||marked.has(w.no))&&(!q||(w.en.toLowerCase().includes(q)||w.ja.includes(q))));
+  if(!words.length) { area.innerHTML='<p style="color:#aaa;font-size:14px;text-align:center">まずCSVを読み込んでね！</p>'; return; }
+  if(!filtered.length) { area.innerHTML='<p style="color:#aaa;font-size:14px;text-align:center">該当する単語がないよ</p>'; return; }
+  area.innerHTML = `<div class="word-list">${filtered.slice(0,300).map(w=>`
+    <div class="word-item">
+      <span class="word-no">${w.no}</span>
+      <span class="word-en">${w.en}</span>
+      <span class="word-ja">${w.ja}</span>
+      <button class="word-mark ${marked.has(w.no)?'marked':''}" onclick="toggleMark(${w.no});renderList()">${marked.has(w.no)?'★':'☆'}</button>
+    </div>`).join('')}</div>
+  ${filtered.length>300?`<p style="font-size:12px;color:#aaa;text-align:center;margin-top:8px">最初の300件を表示</p>`:''}`;
+}
+
+function clearData() {
+  if(confirm('単語データをリセットしていい？\n（マークもリセットされるよ）')) {
+    words=[]; marked=new Set(); updateStat();
+    document.getElementById('card-area').innerHTML='<div class="info-card"><p style="text-align:center;color:#aaa;font-size:14px">CSVを読み込んでね！</p></div>';
+    document.getElementById('list-area').innerHTML='<p style="color:#aaa;font-size:14px;text-align:center">まずCSVを読み込んでね！</p>';
+    document.getElementById('import-stat').classList.add('hidden');
+  }
+}
+
+function shuffle(a) { const b=[...a]; for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];} return b; }
+</script>
+</body>
+</html>
